@@ -9,7 +9,7 @@
 <title>Aube — bâtis ta civilisation</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  html,body { height:100%; overflow:hidden; background:#1a140c; }
+  html,body { height:100%; overflow:hidden; background:#16202a; }
   body { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; touch-action:none; -webkit-user-select:none; user-select:none; }
   #game { display:block; width:100vw; height:100vh; }
   #topbar { position:fixed; top:max(10px,env(safe-area-inset-top)); left:10px; background:rgba(30,20,10,0.82); border:1px solid rgba(180,150,100,0.35); border-radius:16px; padding:10px 12px; display:flex; flex-direction:column; gap:8px; z-index:5; pointer-events:none; box-shadow:0 4px 18px rgba(0,0,0,0.4); }
@@ -18,13 +18,14 @@
   #resGrid span { background:rgba(0,0,0,0.25); border-radius:12px; padding:4px 8px; font-size:12px; color:#f0e6d2; white-space:nowrap; }
   #minimap { position:fixed; top:max(10px,env(safe-area-inset-top)); right:10px; width:150px; height:100px; border:1px solid #6b4f2a; border-radius:10px; z-index:5; background:#2c3a22; box-shadow:0 4px 18px rgba(0,0,0,0.4); }
   #zoomCtrl { position:fixed; top:120px; right:10px; display:flex; flex-direction:column; gap:6px; z-index:5; }
-  #buildbar { position:fixed; bottom:max(14px,env(safe-area-inset-bottom)); left:0; right:0; display:flex; justify-content:flex-start; gap:10px; overflow-x:auto; padding:0 12px; z-index:5; }
-  #buildbar::-webkit-scrollbar { display:none; }
+  #buildbar { position:fixed; bottom:max(14px,env(safe-area-inset-bottom)); left:0; right:0; display:flex; justify-content:center; gap:10px; z-index:5; }
   .buildbtn { flex-shrink:0; background:rgba(58,44,26,0.92); color:#f0e6d2; border:1px solid #6b4f2a; border-radius:14px; padding:8px 12px; font-size:13px; cursor:pointer; line-height:1.4; transition:transform .1s,outline .1s; }
   .buildbtn small { color:#c9b48a; font-size:11px; }
   .buildbtn.active { outline:2px solid #e8c56a; }
   .buildbtn.locked { opacity:.45; }
   .buildbtn:active { transform:scale(.96); }
+  #buildPanel { position:fixed; bottom:76px; left:50%; transform:translateX(-50%); width:min(360px,94vw); max-height:46vh; overflow-y:auto; background:rgba(30,20,10,0.95); border:1px solid #6b4f2a; border-radius:16px; padding:12px; display:none; z-index:7; box-shadow:0 8px 30px rgba(0,0,0,0.5); }
+  #buildGrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   #buildHint { position:fixed; bottom:max(84px,calc(env(safe-area-inset-bottom) + 70px)); left:0; right:0; text-align:center; color:#f0e6d2; font-size:14px; text-shadow:0 0 8px #000; pointer-events:none; z-index:5; }
   #toast { position:fixed; left:0; right:0; top:max(124px,calc(env(safe-area-inset-top) + 110px)); text-align:center; color:#fff; font-size:14px; text-shadow:0 0 8px #000; opacity:0; transition:opacity .5s; pointer-events:none; padding:0 20px; z-index:6; }
   #infoPanel { position:fixed; right:10px; bottom:96px; width:240px; background:rgba(30,20,10,0.92); border:1px solid #6b4f2a; border-radius:14px; padding:12px; color:#f0e6d2; z-index:8; display:none; box-shadow:0 4px 18px rgba(0,0,0,0.4); }
@@ -39,7 +40,7 @@
   #worldmapTitle { font-size:18px; margin-bottom:6px; color:#e8c56a; }
   #mapCanvas { width:100%; border-radius:12px; border:1px solid #6b4f2a; background:#2c3a22; display:block; }
   #worldmapHint { font-size:12px; color:#c9b48a; margin:8px 0; line-height:1.5; }
-  #veil { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; background:radial-gradient(ellipse at center,#2c2113 0%,#1a140c 75%); z-index:10; transition:opacity 1s; }
+  #veil { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; background:radial-gradient(ellipse at center,#2c2113 0%,#16202a 75%); z-index:10; transition:opacity 1s; }
   #veil h1 { font-size:52px; font-weight:300; letter-spacing:.3em; color:#f0e6d2; margin-right:-.3em; text-shadow:0 0 30px rgba(232,197,106,0.4); }
   #veil p { color:#c9b48a; font-size:15px; max-width:340px; text-align:center; line-height:1.7; }
   #veil ul { color:#c9b48a; font-size:13px; line-height:1.8; list-style:none; text-align:left; }
@@ -50,7 +51,7 @@
 <body>
 <canvas id="game"></canvas>
 <div id="topbar">
-  <div id="villageLabel">🏘️ Clairière</div>
+  <div id="villageLabel">🏘️ Clairière <span id="timeIcon">☀️</span></div>
   <div id="resGrid">
     <span id="resBois">🪵 0</span>
     <span id="resPierre">🪨 0</span>
@@ -66,17 +67,11 @@
   <button id="zoomOut" class="minibtn">−</button>
 </div>
 <div id="buildHint"></div>
+<div id="buildPanel"><div id="buildGrid"></div></div>
 <div id="buildbar">
   <button id="mapBtn" class="buildbtn">🗺️ Carte</button>
   <button id="multiBtn" class="buildbtn">⬚ Multiple</button>
-  <button id="btnHotel" class="buildbtn">🏛️ Hôtel de ville<br><small>100 bois · 50 pierre</small></button>
-  <button id="btnEntrepot" class="buildbtn">📦 Entrepôt<br><small>20 bois · 10 pierre</small></button>
-  <button id="btnHutte" class="buildbtn">🛖 Hutte<br><small>30 bois · +1 villageois</small></button>
-  <button id="btnFerme" class="buildbtn">🌾 Ferme<br><small>25 bois · 10 pierre</small></button>
-  <button id="btnAtelier" class="buildbtn">⚒️ Atelier<br><small>30 bois · 15 minerais</small></button>
-  <button id="btnMine" class="buildbtn">⛏️ Mine<br><small>30 bois · 20 pierre</small></button>
-  <button id="btnMarche" class="buildbtn">💰 Marché<br><small>40 bois · 20 pierre</small></button>
-  <button id="btnTemple" class="buildbtn">⛪ Temple<br><small>20 bois · 40 pierre</small></button>
+  <button id="buildToggle" class="buildbtn">🏗️ Constructions ▾</button>
 </div>
 <div id="toast"></div>
 <div id="infoPanel">
@@ -100,6 +95,7 @@
     <li>👆 Tape pour sélectionner, ⬚ Multiple pour en-select plusieurs</li>
     <li>🔍 Boutons ＋/− ou molette pour zoomer</li>
     <li>🗺️ Carte pour voyager et conquérir</li>
+    <li>🏗️ Constructions pour bâtir</li>
   </ul>
   <button id="start">COMMENCER</button>
 </div>
@@ -111,38 +107,40 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const $=id=>document.getElementById(id);
 
-const WORLD={w:6000,h:4000};
+const WORLD={w:6000,h:6000};
 const TILT=0.6;
 const TS=0.5;
-const LAKE={x:3000,y:2000,rx:300,ry:180};
+const DAY_LENGTH=120;
+const LAKE={x:3000,y:3000,rx:300,ry:180};
 const cam={x:0,y:0};
 let Z=1;
 const resources={bois:50,pierre:30,nourriture:40,minerai:0,troffee:0};
 const totalGathered={bois:0,pierre:0,nourriture:0,minerai:0,troffee:0};
 let cap=100;
-let villagers=[],buildings=[],nodes=[],decors=[],particles=[],floatTexts=[],clouds=[];
+let villagers=[],buildings=[],nodes=[],decors=[],particles=[],floatTexts=[],clouds=[],fireflies=[];
 let buildMode=null;
 let foodTimer=0;
 let started=false;
 let activeVillage=0;
 let selected=[];
 let multiSelect=false;
+let dayTime=0;
 const unlocked=new Set();
 
 const villages=[
-  {id:0,name:'Clairière',x:700,y:700,zoneW:900,zoneH:600,founded:true,defense:0,
+  {id:0,name:'Clairière',x:1800,y:1800,zoneW:900,zoneH:600,founded:true,defense:0,
    palette:{grass:'#5d7a43',dots:['#66854a','#54703c','#6f8f52','#4c6636']},
    defs:[['bois',25,40],['pierre',16,30],['nourriture',14,25],['minerai',14,20]],
    animals:{cerf:6,sanglier:3,loup:2}},
-  {id:1,name:'Forêt profonde',x:5200,y:900,zoneW:900,zoneH:600,founded:false,defense:3,
+  {id:1,name:'Forêt profonde',x:4200,y:1800,zoneW:900,zoneH:600,founded:false,defense:3,
    palette:{grass:'#44603a',dots:['#4c6b3c','#3a5230','#557a45','#2f4a28']},
    defs:[['bois',35,45],['pierre',8,25],['nourriture',10,20],['minerai',8,18]],
    animals:{cerf:5,sanglier:3,loup:5}},
-  {id:2,name:'Montagnes',x:5200,y:3200,zoneW:900,zoneH:600,founded:false,defense:5,
+  {id:2,name:'Montagnes',x:4200,y:4200,zoneW:900,zoneH:600,founded:false,defense:5,
    palette:{grass:'#6b6a52',dots:['#77765c','#5c5b46','#82816a','#4e4d3a']},
    defs:[['bois',10,35],['pierre',24,35],['nourriture',8,20],['minerai',22,25]],
    animals:{cerf:3,sanglier:4,loup:3}},
-  {id:3,name:'Plaine fertile',x:900,y:3200,zoneW:900,zoneH:600,founded:false,defense:4,
+  {id:3,name:'Plaine fertile',x:1800,y:4200,zoneW:900,zoneH:600,founded:false,defense:4,
    palette:{grass:'#6f8a46',dots:['#7a9550','#647f3e','#86a45c','#577238']},
    defs:[['bois',14,35],['pierre',10,25],['nourriture',24,30],['minerai',8,18]],
    animals:{cerf:8,sanglier:6,loup:2}}
@@ -200,6 +198,8 @@ const mg=mini.getContext('2d');
 function sx(x){return (x-cam.x)*Z;}
 function sy(y){return (y*TILT-cam.y)*Z;}
 function worldFromScreen(px,py){return {x:px/Z+cam.x,y:(py/Z+cam.y)/TILT};}
+function daylight(){return 0.5+0.5*Math.cos(dayTime/DAY_LENGTH*TAU);}
+function nightFactor(){return 1-daylight();}
 
 function resize(){
   DPR=Math.min(window.devicePixelRatio||1,2);
@@ -230,10 +230,40 @@ function zoomBy(factor,ax,ay){
   clampCam();
 }
 
+function islandRadius(a){
+  return 2700*(1+0.05*Math.sin(3*a+1)+0.03*Math.sin(7*a+2)+0.02*Math.sin(11*a+3));
+}
+function onLand(x,y){
+  const dx=x-3000,dy=y-3000;
+  const d=Math.hypot(dx,dy);
+  if(d<1) return true;
+  return d<=islandRadius(Math.atan2(dy,dx));
+}
+function nearLake(x,y){return Math.hypot(x-LAKE.x,y-LAKE.y)<LAKE.rx+60;}
+function roundedRectPath(t,x,y,w,h,r){
+  t.beginPath();
+  t.moveTo(x+r,y);
+  t.lineTo(x+w-r,y); t.quadraticCurveTo(x+w,y,x+w,y+r);
+  t.lineTo(x+w,y+h-r); t.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  t.lineTo(x+r,y+h); t.quadraticCurveTo(x,y+h,x,y+h-r);
+  t.lineTo(x,y+r); t.quadraticCurveTo(x,y,x+r,y);
+  t.closePath();
+}
 function buildTerrain(){
   terrain.width=WORLD.w*TS; terrain.height=WORLD.h*TS;
   const t=terrain.getContext('2d');
   t.setTransform(TS,0,0,TS,0,0);
+  t.fillStyle='#2c5a7a';
+  t.fillRect(0,0,WORLD.w,WORLD.h);
+  t.save();
+  t.beginPath();
+  for(let a=0;a<=TAU+0.01;a+=0.05){
+    const r=islandRadius(a);
+    const x=3000+Math.cos(a)*r,y=3000+Math.sin(a)*r;
+    if(a===0) t.moveTo(x,y); else t.lineTo(x,y);
+  }
+  t.closePath();
+  t.clip();
   t.fillStyle='#5d7a43';
   t.fillRect(0,0,WORLD.w,WORLD.h);
   for(const v of villages){
@@ -261,6 +291,7 @@ function buildTerrain(){
     t.beginPath(); t.arc(Math.random()*WORLD.w,Math.random()*WORLD.h,1.5,0,TAU); t.fill();
   }
   t.globalAlpha=1;
+  t.restore();
 }
 
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
@@ -277,10 +308,28 @@ function randomSpotNear(v,minR,maxR){
     const a=rand(0,TAU),r=rand(minR,maxR);
     const x=clamp(v.x+Math.cos(a)*r,60,WORLD.w-60);
     const y=clamp(v.y+Math.sin(a)*r,60,WORLD.h-60);
-    if(Math.hypot(x-LAKE.x,y-LAKE.y)<LAKE.rx+60) continue;
+    if(!onLand(x,y)||nearLake(x,y)) continue;
     return {x,y};
   }
   return {x:clamp(v.x+150,60,WORLD.w-60),y:v.y};
+}
+function gridPoints(cx,cy,radius,cell){
+  const pts=[];
+  for(let gx=cx-radius;gx<=cx+radius;gx+=cell){
+    for(let gy=cy-radius;gy<=cy+radius;gy+=cell){
+      const x=gx+rand(-cell/2,cell/2);
+      const y=gy+rand(-cell/2,cell/2);
+      const d=Math.hypot(x-cx,y-cy);
+      if(d<120||d>radius) continue;
+      if(!onLand(x,y)||nearLake(x,y)) continue;
+      pts.push({x,y});
+    }
+  }
+  for(let i=pts.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [pts[i],pts[j]]=[pts[j],pts[i]];
+  }
+  return pts;
 }
 function spawnVillager(villageId){
   if(villagers.length>=10){toast('Population maximale atteinte');return;}
@@ -299,26 +348,34 @@ function generateNodes(){
   nodes=[];
   decors=[];
   for(const v of villages){
+    const pts=gridPoints(v.x,v.y,700,120);
+    let idx=0;
+    const next=()=>pts[idx++%pts.length];
     for(const [type,count,max] of v.defs){
       for(let i=0;i<count;i++){
-        const p=randomSpotNear(v,150,700);
+        const p=next();
         nodes.push({type,x:p.x,y:p.y,amount:max,max,respawn:0,phase:rand(0,TAU),villageId:v.id});
       }
     }
     for(const spec of Object.keys(v.animals)){
       const count=v.animals[spec];
       for(let i=0;i<count;i++){
-        const p=randomSpotNear(v,180,700);
+        const p=next();
         nodes.push({type:'nourriture',animal:true,species:spec,x:p.x,y:p.y,amount:SPECIES[spec].food,max:SPECIES[spec].food,respawn:0,phase:rand(0,TAU),dir:rand(0,TAU),wander:rand(1,4),villageId:v.id,hp:spec==='loup'?10:1,maxHp:spec==='loup'?10:1});
       }
     }
-    for(let i=0;i<40;i++){
-      const p=randomSpotNear(v,100,800);
-      decors.push({type:pick(['bush','flower','rock','stump']),x:p.x,y:p.y,phase:rand(0,TAU)});
+  }
+  for(let gx=200;gx<5800;gx+=180){
+    for(let gy=200;gy<5800;gy+=180){
+      if(Math.random()>0.55) continue;
+      const x=gx+rand(-80,80),y=gy+rand(-80,80);
+      if(!onLand(x,y)||nearLake(x,y)) continue;
+      decors.push({type:pick(['grass','grass','flower','bush','rock','stump','ruins']),x,y,phase:rand(0,TAU)});
     }
   }
   clouds=[];
   for(let i=0;i<3;i++) clouds.push({x:rand(0,WORLD.w),y:rand(0,WORLD.h),r:rand(500,900),vx:rand(8,20)});
+  fireflies=[];
 }
 function initWorld(){
   const V=villages[0];
@@ -530,6 +587,7 @@ function updateNodes(dt){
 }
 let smokeTimer=0;
 function update(dt){
+  dayTime=(dayTime+dt)%DAY_LENGTH;
   updateNodes(dt);
   updateBuildings(dt);
   for(const v of villagers) updateVillager(v,dt);
@@ -537,6 +595,15 @@ function update(dt){
   for(const c of clouds){
     c.x+=c.vx*dt;
     if(c.x>WORLD.w+c.r) c.x=-c.r;
+  }
+  if(nightFactor()>0.4&&fireflies.length<40){
+    const V=villages[activeVillage];
+    const a=rand(0,TAU),r=rand(50,400);
+    fireflies.push({x:clamp(V.x+Math.cos(a)*r,60,WORLD.w-60),y:clamp(V.y+Math.sin(a)*r,60,WORLD.h-60),phase:rand(0,TAU),vx:rand(-6,6),vy:rand(-6,6)});
+  }
+  for(const f of fireflies){
+    f.x=clamp(f.x+f.vx*dt+Math.sin(dayTime+f.phase)*0.3,60,WORLD.w-60);
+    f.y=clamp(f.y+f.vy*dt+Math.cos(dayTime+f.phase)*0.3,60,WORLD.h-60);
   }
   smokeTimer+=dt;
   if(smokeTimer>0.6){
@@ -604,6 +671,7 @@ function tryPlace(x,y){
   }
   const V=villages[activeVillage];
   if(!insideZone(V,x,y)){toast('Hors de ta zone constructible');return;}
+  if(!onLand(x,y)){toast("Construction impossible dans l'eau");return;}
   if(x<40||y<40||x>WORLD.w-40||y>WORLD.h-40){toast('Placement impossible ici');return;}
   for(const b of buildings){
     if(Math.hypot(b.x-x,b.y-y)<70){toast("Trop proche d'un bâtiment");return;}
@@ -614,6 +682,7 @@ function tryPlace(x,y){
   for(const k in cost) resources[k]-=cost[k];
   buildings.push({type:buildMode,x,y,progress:0,villageId:activeVillage});
   buildMode=null;
+  closeBuildPanel();
   updateBuildUI();
   updateHUD();
   toast('Construction commencée…');
@@ -712,6 +781,27 @@ function handleTap(px,py){
   selectAt(px,py,multiSelect);
 }
 
+function buildPanelHTML(){
+  return BUILD_TYPES.map(k=>`<button id="btn${k.charAt(0).toUpperCase()+k.slice(1)}" class="buildbtn ${unlocked.has(k)?'':'locked'}"><span>${NAMES[k]}</span><br><small>${Object.entries(COSTS[k]).map(([r,c])=>`${c} ${RES_LABEL[r]}`).join(' · ')}</small></button>`).join('');
+}
+function refreshBuildPanel(){
+  $('buildGrid').innerHTML=buildPanelHTML();
+  for(const k of BUILD_TYPES){
+    const id='btn'+k.charAt(0).toUpperCase()+k.slice(1);
+    const btn=$(id);
+    btn.addEventListener('click',()=>{
+      if(!unlocked.has(k)){toast(`🔒 ${NAMES[k]} : ${UNLOCK_TEXT[k]}`);return;}
+      buildMode=buildMode===k?null:k;
+      updateBuildUI();
+    });
+  }
+  updateBuildUI();
+}
+function openBuildPanel(){
+  refreshBuildPanel();
+  $('buildPanel').style.display='block';
+}
+function closeBuildPanel(){ $('buildPanel').style.display='none'; }
 function drawWorldMap(){
   const mc=$('mapCanvas').getContext('2d');
   const cw=360,ch=240;
@@ -848,7 +938,7 @@ canvas.addEventListener('wheel',e=>{
 });
 
 function updateHUD(){
-  $('villageLabel').textContent=`🏘️ ${villages[activeVillage].name}`;
+  $('villageLabel').innerHTML=`🏘️ ${villages[activeVillage].name} <span id="timeIcon">${daylight()>0.5?'☀️':'🌙'}</span>`;
   $('resBois').textContent=`🪵 ${Math.floor(resources.bois)}`;
   $('resPierre').textContent=`🪨 ${Math.floor(resources.pierre)}`;
   $('resFood').textContent=`🌾 ${Math.floor(resources.nourriture)}`;
@@ -861,18 +951,11 @@ function updateBuildUI(){
   for(const k of BUILD_TYPES){
     const id='btn'+k.charAt(0).toUpperCase()+k.slice(1);
     const btn=$(id);
+    if(!btn) continue;
     btn.classList.toggle('active',buildMode===k);
     btn.classList.toggle('locked',!unlocked.has(k));
   }
   $('buildHint').textContent=buildMode?`Tape sur la carte pour placer : ${NAMES[buildMode]}`:'';
-}
-for(const k of BUILD_TYPES){
-  const id='btn'+k.charAt(0).toUpperCase()+k.slice(1);
-  $(id).addEventListener('click',()=>{
-    if(!unlocked.has(k)){toast(`🔒 ${NAMES[k]} : ${UNLOCK_TEXT[k]}`);return;}
-    buildMode=buildMode===k?null:k;
-    updateBuildUI();
-  });
 }
 $('mapBtn').addEventListener('click',openWorldMap);
 $('multiBtn').addEventListener('click',()=>{
@@ -880,6 +963,10 @@ $('multiBtn').addEventListener('click',()=>{
   $('multiBtn').classList.toggle('active',multiSelect);
   if(multiSelect) $('buildHint').textContent='Mode multiple : glisse pour sélectionner plusieurs éléments';
   else { $('buildHint').textContent=''; clearSelection(); }
+});
+$('buildToggle').addEventListener('click',()=>{
+  if($('buildPanel').style.display==='block') closeBuildPanel();
+  else openBuildPanel();
 });
 $('zoomIn').addEventListener('click',()=>zoomBy(1.25));
 $('zoomOut').addEventListener('click',()=>zoomBy(0.8));
@@ -931,27 +1018,42 @@ function radGrad(x,y,r0,r1,c0,c1){
 }
 function drawDecor(d,px,py){
   g.save();
-  if(d.type==='bush'){
-    g.fillStyle='#3c6b34';
-    g.beginPath(); g.arc(px,py-4,6,0,TAU); g.fill();
-    g.fillStyle='#4c8040';
-    g.beginPath(); g.arc(px-3,py-7,4,0,TAU); g.fill();
+  if(d.type==='grass'){
+    g.strokeStyle='#3f7334';
+    g.lineWidth=1.5;
+    for(let i=-1;i<=1;i++){
+      g.beginPath(); g.moveTo(px+i*3,py); g.lineTo(px+i*3+rand(-1,1),py-7); g.stroke();
+    }
   } else if(d.type==='flower'){
     g.strokeStyle='#3c6b34';
     g.lineWidth=1;
     g.beginPath(); g.moveTo(px,py); g.lineTo(px,py-6); g.stroke();
     g.fillStyle=pick(['#e8c56a','#e8e4ff','#ff8fab']);
     g.beginPath(); g.arc(px,py-7,2,0,TAU); g.fill();
+  } else if(d.type==='bush'){
+    g.fillStyle=radGrad(px-2,py-8,1,8,'#4c8040','#2f5a2a');
+    g.beginPath(); g.arc(px,py-4,6,0,TAU); g.fill();
+    g.fillStyle='#4c8040';
+    g.beginPath(); g.arc(px-3,py-7,4,0,TAU); g.fill();
   } else if(d.type==='rock'){
-    g.fillStyle='#7d7d84';
+    g.fillStyle=linGrad(px,py-8,px,py,'#9a9aa2','#62626a');
     g.beginPath(); g.ellipse(px,py-3,5,4,0,0,TAU); g.fill();
     g.fillStyle='#9a9aa2';
     g.beginPath(); g.ellipse(px-1,py-5,3,2,0,0,TAU); g.fill();
-  } else {
+  } else if(d.type==='stump'){
     g.fillStyle='#5a4022';
     g.beginPath(); g.ellipse(px,py-3,5,3,0,0,TAU); g.fill();
     g.fillStyle='#7a5a34';
     g.beginPath(); g.ellipse(px,py-4,3,2,0,0,TAU); g.fill();
+  } else {
+    g.fillStyle=linGrad(px,py-16,px,py,'#9a9a8a','#5a5a4a');
+    g.fillRect(px-6,py-14,5,14);
+    g.fillRect(px+2,py-9,4,9);
+    g.fillStyle='#7a7a6a';
+    g.fillRect(px-7,py-16,7,3);
+    g.strokeStyle='#4a4a3a';
+    g.lineWidth=1;
+    g.beginPath(); g.moveTo(px-4,py-10); g.lineTo(px-2,py-6); g.stroke();
   }
   g.restore();
 }
@@ -970,6 +1072,9 @@ function drawAnimal(n,px,py,time){
   g.beginPath(); g.moveTo(-6,-6); g.lineTo(-6,0); g.moveTo(5,-6); g.lineTo(5,0); g.stroke();
   g.fillStyle=radGrad(0,-14,2,14,sp.color,'#2a2a30');
   g.beginPath(); g.ellipse(0,-10,n.species==='sanglier'?12:11,n.species==='sanglier'?7:6,0,0,TAU); g.fill();
+  g.strokeStyle='rgba(0,0,0,0.25)';
+  g.lineWidth=1;
+  g.beginPath(); g.ellipse(0,-10,n.species==='sanglier'?12:11,n.species==='sanglier'?7:6,0,0,TAU); g.stroke();
   g.fillStyle=sp.color;
   g.beginPath(); g.arc(10,-15,4,0,TAU); g.fill();
   if(n.species==='cerf'){
@@ -1011,12 +1116,17 @@ function drawNode(n,px,py,time){
     g.beginPath(); g.arc(px+9+sway,py-43,10,0,TAU); g.fill();
     g.fillStyle='#4f8a40';
     g.beginPath(); g.arc(px+sway,py-50,8,0,TAU); g.fill();
+    g.fillStyle='rgba(255,255,255,0.18)';
+    g.beginPath(); g.arc(px-5+sway,py-46,4,0,TAU); g.fill();
   } else if(n.type==='pierre'||n.type==='minerai'){
     const dark=n.type==='minerai';
     g.fillStyle=linGrad(px,py-18,px,py,dark?'#6a6a72':'#9a9aa2',dark?'#35353c':'#62626a');
     g.beginPath();
     g.moveTo(px-13,py); g.lineTo(px-9,py-14); g.lineTo(px+5,py-18);
     g.lineTo(px+14,py-6); g.lineTo(px+10,py+2); g.closePath(); g.fill();
+    g.strokeStyle='rgba(0,0,0,0.3)';
+    g.lineWidth=1;
+    g.stroke();
     g.fillStyle=dark?'#6a6a72':'#9a9aa2';
     g.beginPath();
     g.moveTo(px-9,py-14); g.lineTo(px+5,py-18); g.lineTo(px+2,py-8); g.closePath(); g.fill();
@@ -1040,6 +1150,19 @@ function drawNode(n,px,py,time){
   }
   g.restore();
 }
+function drawWindows(b,px,py){
+  const nf=nightFactor();
+  if(nf<0.3) return;
+  g.save();
+  g.shadowColor='#ffd479';
+  g.shadowBlur=14*nf;
+  g.fillStyle=`rgba(255,212,121,${0.4+0.6*nf})`;
+  if(b.type==='hotel'||b.type==='hutte'||b.type==='entrepot'||b.type==='atelier'||b.type==='temple'){
+    g.fillRect(px-16,py-24,5,5);
+    g.fillRect(px+11,py-24,5,5);
+  }
+  g.restore();
+}
 function drawBuilding(b,px,py,time){
   g.save();
   g.globalAlpha=b.progress<1?0.5+0.5*b.progress:1;
@@ -1056,6 +1179,9 @@ function drawBuilding(b,px,py,time){
   } else if(b.type==='hotel'){
     g.fillStyle=linGrad(px,py-34,px,py,'#b08a5a','#6b4f2a');
     g.fillRect(px-26,py-34,52,34);
+    g.strokeStyle='rgba(0,0,0,0.25)';
+    g.lineWidth=1.5;
+    g.strokeRect(px-26,py-34,52,34);
     g.fillStyle=linGrad(px,py-62,px,py-34,'#8a6a44','#4a3418');
     g.beginPath();
     g.moveTo(px,py-62); g.lineTo(px+34,py-34); g.lineTo(px-34,py-34); g.closePath(); g.fill();
@@ -1151,12 +1277,15 @@ function drawBuilding(b,px,py,time){
     g.fillStyle='#e8c56a';
     g.beginPath(); g.arc(px,py-48,3,0,TAU); g.fill();
   }
+  g.restore();
+  drawWindows(b,px,py);
   if(b.progress<1){
+    g.save();
     g.strokeStyle='#d8c49a';
     g.lineWidth=2;
     g.beginPath(); g.arc(px,py-70,10,-Math.PI/2,-Math.PI/2+TAU*b.progress); g.stroke();
+    g.restore();
   }
-  g.restore();
 }
 function drawVillager(v,px,py,time){
   const moving=v.state==='toNode'||v.state==='toBase';
@@ -1173,10 +1302,17 @@ function drawVillager(v,px,py,time){
   g.fillRect(1-legSwing,-6,3,6);
   g.fillStyle=linGrad(0,-16,0,-6,v.hungry?'#c07a6a':'#a5764a',v.hungry?'#a05a4a':'#6b4426');
   g.fillRect(-5,-16,10,10);
+  g.fillStyle='rgba(0,0,0,0.25)';
+  g.fillRect(-5,-11,10,2);
+  g.fillStyle=v.hungry?'#c07a6a':'#a5764a';
+  g.fillRect(-7,-15,2,7);
+  g.fillRect(5,-15,2,7);
   g.fillStyle='#e0b48a';
   g.beginPath(); g.arc(0,-20,4,0,TAU); g.fill();
   g.fillStyle='#4a3418';
   g.beginPath(); g.arc(0,-21,4,Math.PI,TAU); g.fill();
+  g.fillStyle='#2a1a0a';
+  g.beginPath(); g.arc(2,-20,0.8,0,TAU); g.fill();
   if(v.carry){
     if(v.carry.type==='bois'){g.fillStyle='#5a4022';g.fillRect(-3,-30,6,4);}
     else if(v.carry.type==='pierre'){g.fillStyle='#9a9aa2';g.beginPath();g.arc(0,-28,3,0,TAU);g.fill();}
@@ -1209,7 +1345,7 @@ function drawCamp(px,py){
   g.restore();
 }
 function draw(time){
-  g.fillStyle='#2c3a22';
+  g.fillStyle='#16202a';
   g.fillRect(0,0,W,H);
   g.drawImage(terrain,-cam.x*Z,-cam.y*Z,WORLD.w*Z,WORLD.h*TILT*Z);
   g.save();
@@ -1290,6 +1426,22 @@ function draw(time){
     g.fillText(f.text,sx(f.x),sy(f.y));
   }
   g.globalAlpha=1;
+  const nf=nightFactor();
+  if(nf>0.02){
+    g.fillStyle=`rgba(10,12,40,${nf*0.55})`;
+    g.fillRect(0,0,W,H);
+    for(const f of fireflies){
+      const px=sx(f.x),py=sy(f.y);
+      const a=nf*(0.5+0.5*Math.sin(time*0.003+f.phase));
+      const fg=g.createRadialGradient(px,py,0,px,py,14);
+      fg.addColorStop(0,`rgba(232,255,138,${a})`);
+      fg.addColorStop(1,'rgba(232,255,138,0)');
+      g.fillStyle=fg;
+      g.beginPath(); g.arc(px,py,14,0,TAU); g.fill();
+      g.fillStyle=`rgba(240,255,180,${a})`;
+      g.beginPath(); g.arc(px,py,1.8,0,TAU); g.fill();
+    }
+  }
   if(pointer&&multiSelect&&pointer.moved&&pointer.rect){
     const r=pointer.rect;
     g.save();
