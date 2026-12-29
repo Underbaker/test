@@ -14,6 +14,7 @@
   #game { display:block; width:100vw; height:100vh; }
   #hud { position:fixed; top:max(14px,env(safe-area-inset-top)); left:0; right:0; text-align:center; color:#e8e4ff; font-size:15px; letter-spacing:.05em; text-shadow:0 0 12px rgba(160,140,255,.6); pointer-events:none; opacity:0; transition:opacity 1s; }
   #hint { position:fixed; bottom:max(20px,env(safe-area-inset-bottom)); left:0; right:0; text-align:center; color:#cfc8f5; font-size:13px; line-height:1.6; padding:0 26px; opacity:0; transition:opacity 1s; pointer-events:none; }
+  #mute { position:fixed; top:max(10px,env(safe-area-inset-top)); right:12px; z-index:6; width:40px; height:40px; border:none; border-radius:50%; background:rgba(255,255,255,0.08); color:#e8e4ff; font-size:18px; cursor:pointer; }
   #veil { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; background:radial-gradient(ellipse at center,#1b1040 0%,#070312 70%); z-index:10; transition:opacity 1.2s; }
   #veil h1 { font-size:54px; font-weight:300; letter-spacing:.35em; color:#f2edff; text-shadow:0 0 30px rgba(170,140,255,.8); margin-right:-.35em; }
   #veil p { color:#b9aee6; font-size:15px; max-width:320px; text-align:center; line-height:1.7; }
@@ -25,6 +26,7 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<button id="mute" title="Couper le son">🔊</button>
 <div id="hud"></div>
 <div id="hint">Glisse ton doigt pour explorer<br>Approche-toi des lumières pour éveiller les harmonies<br>Touche une lumière éveillée pour l'entendre à nouveau</div>
 <div id="finale"><span>✦ L'univers chante ✦</span></div>
@@ -441,6 +443,14 @@ function frame(t){
   requestAnimationFrame(frame);
 }
 
+let muted=false;
+function toggleMute(){
+  if(!Audio.started) return;
+  muted=!muted;
+  Audio.master.gain.value=muted?0:0.7;
+  document.getElementById('mute').textContent=muted?'🔇':'🔊';
+}
+document.getElementById('mute').addEventListener('click',toggleMute);
 document.getElementById('start').addEventListener('click',()=>{
   initAudio();
   if(Audio.ctx.state==='suspended') Audio.ctx.resume();
