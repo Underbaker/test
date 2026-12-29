@@ -12,9 +12,13 @@
   html,body { height:100%; overflow:hidden; background:#070312; }
   body { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; touch-action:none; -webkit-user-select:none; user-select:none; }
   #game { display:block; width:100vw; height:100vh; }
-  #hud { position:fixed; top:max(14px,env(safe-area-inset-top)); left:0; right:0; text-align:center; color:#e8e4ff; font-size:15px; letter-spacing:.05em; text-shadow:0 0 12px rgba(160,140,255,.6); pointer-events:none; opacity:0; transition:opacity 1s; }
+  #hud { position:fixed; top:max(64px,calc(env(safe-area-inset-top) + 56px)); left:0; right:0; text-align:center; color:#e8e4ff; font-size:15px; letter-spacing:.05em; text-shadow:0 0 12px rgba(160,140,255,.6); pointer-events:none; opacity:0; transition:opacity 1s; }
   #hint { position:fixed; bottom:max(20px,env(safe-area-inset-bottom)); left:0; right:0; text-align:center; color:#cfc8f5; font-size:13px; line-height:1.6; padding:0 26px; opacity:0; transition:opacity 1s; pointer-events:none; }
+  #topleft { position:fixed; top:max(10px,env(safe-area-inset-top)); left:10px; display:flex; gap:8px; z-index:6; }
+  .smallbtn { background:rgba(255,255,255,0.08); color:#e8e4ff; border:1px solid rgba(200,180,255,0.25); border-radius:20px; padding:8px 14px; font-size:13px; cursor:pointer; }
+  .smallbtn:active { transform:scale(.96); }
   #mute { position:fixed; top:max(10px,env(safe-area-inset-top)); right:12px; z-index:6; width:40px; height:40px; border:none; border-radius:50%; background:rgba(255,255,255,0.08); color:#e8e4ff; font-size:18px; cursor:pointer; }
+  #toast { position:fixed; left:0; right:0; bottom:max(90px,calc(env(safe-area-inset-bottom) + 70px)); text-align:center; color:#fff; font-size:14px; line-height:1.5; text-shadow:0 0 12px rgba(160,140,255,.8); opacity:0; transition:opacity .6s; pointer-events:none; padding:0 20px; z-index:7; }
   #veil { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; background:radial-gradient(ellipse at center,#1b1040 0%,#070312 70%); z-index:10; transition:opacity 1.2s; }
   #veil h1 { font-size:54px; font-weight:300; letter-spacing:.35em; color:#f2edff; text-shadow:0 0 30px rgba(170,140,255,.8); margin-right:-.35em; }
   #veil p { color:#b9aee6; font-size:15px; max-width:320px; text-align:center; line-height:1.7; }
@@ -22,17 +26,32 @@
   #start:active { transform:scale(.96); }
   #finale { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; opacity:0; transition:opacity 3s; z-index:5; }
   #finale span { font-size:26px; font-weight:300; letter-spacing:.18em; color:#fff; text-shadow:0 0 25px rgba(180,150,255,1),0 0 60px rgba(120,200,255,.8); text-align:center; padding:0 30px; }
+  #modal { position:fixed; inset:0; background:rgba(7,3,18,0.85); display:none; align-items:center; justify-content:center; z-index:20; }
+  #modalCard { background:#1b1040; border:1px solid rgba(170,140,255,0.35); border-radius:18px; padding:20px; width:min(360px,90vw); max-height:80vh; overflow-y:auto; color:#e8e4ff; }
+  #modalTitle { font-size:18px; margin-bottom:14px; letter-spacing:.05em; }
+  #modalBody { display:flex; flex-direction:column; gap:12px; margin-bottom:16px; }
+  .challenge { font-size:14px; line-height:1.5; }
+  .challenge small { color:#b9aee6; }
+  .challenge.done { color:#a0f0c0; }
+  .levelbtn { display:block; width:100%; text-align:left; padding:12px 16px; font-size:15px; color:#0b0618; background:linear-gradient(135deg,#cfc2ff,#8fd8ff); border:none; border-radius:12px; cursor:pointer; }
+  .levelbtn:disabled { background:rgba(255,255,255,0.08); color:#8a82b0; cursor:default; }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <button id="mute" title="Couper le son">🔊</button>
+<div id="topleft">
+  <button id="challengesBtn" class="smallbtn">Défis</button>
+  <button id="levelsBtn" class="smallbtn">Mondes</button>
+</div>
 <div id="hud"></div>
-<div id="hint">Glisse ton doigt pour explorer<br>Approche-toi des lumières pour éveiller les harmonies<br>Touche une lumière éveillée pour l'entendre à nouveau</div>
+<div id="hint">Glisse ton doigt pour explorer<br>Éveille les harmonies et relève les défis pour débloquer de nouveaux sons</div>
+<div id="toast"></div>
 <div id="finale"><span>✦ L'univers chante ✦</span></div>
+<div id="modal"><div id="modalCard"><div id="modalTitle"></div><div id="modalBody"></div><button id="modalClose" class="smallbtn">Fermer</button></div></div>
 <div id="veil">
   <h1>CLING</h1>
-  <p>Un petit univers endormi attend ta présence.<br>Explore-le et éveille ses six harmonies.</p>
+  <p>Une petite aventure musicale t'attend.<br>Explore les mondes, éveille les harmonies et relève les défis.</p>
   <button id="start">COMMENCER</button>
 </div>
 <script>
@@ -43,18 +62,49 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function hexA(hex,a){const v=parseInt(hex.slice(1),16);return `rgba(${v>>16&255},${v>>8&255},${v&255},${a})`;}
+const $=id=>document.getElementById(id);
 
-const BPM=80;
 const STEPS=64;
-const CHORDS=[
-  {root:36,notes:[48,52,55]},
-  {root:33,notes:[45,48,52]},
-  {root:29,notes:[41,45,48]},
-  {root:31,notes:[43,47,50]}
-];
 const PENTA_HIGH=[72,74,76,79,81,84,86,88];
+const PENTA_MID=[60,62,64,67,69,72,74,76];
 
-const Audio={ctx:null,master:null,delay:null,noise:null,layers:{basse:false,nappe:false,cloches:false,arpege:false,rythmes:false,choeurs:false},step:0,nextTime:0,timer:null,arp:0,started:false};
+const BASE_NODES=[
+  {id:'basse',name:'Basse',color:'#ffa26c',shape:'circle'},
+  {id:'nappe',name:'Nappe',color:'#c792ea',shape:'triangle'},
+  {id:'cloches',name:'Cloches',color:'#ffd479',shape:'diamond'},
+  {id:'arpege',name:'Arpège',color:'#7bdff2',shape:'square'},
+  {id:'rythmes',name:'Rythmes',color:'#ff8fab',shape:'hex'},
+  {id:'choeurs',name:'Chœurs',color:'#a0f0c0',shape:'ring'}
+];
+const POS_A=[{x:0.20,y:0.27},{x:0.50,y:0.14},{x:0.80,y:0.30},{x:0.78,y:0.72},{x:0.50,y:0.87},{x:0.20,y:0.68}];
+const POS_B=[{x:0.80,y:0.30},{x:0.78,y:0.72},{x:0.50,y:0.87},{x:0.20,y:0.68},{x:0.20,y:0.27},{x:0.50,y:0.14}];
+const POS_C=[{x:0.50,y:0.87},{x:0.20,y:0.68},{x:0.20,y:0.27},{x:0.50,y:0.14},{x:0.80,y:0.30},{x:0.78,y:0.72}];
+
+function makeLevel(id,name,bpm,chords,palette,positions){
+  return {
+    id,name,bpm,chords,palette,
+    nodes:BASE_NODES.map((n,i)=>Object.assign({},n,positions[i])),
+    bonus:[
+      {id:'vibra',name:'Vibra',color:'#f0a6ff',shape:'diamond',x:0.35,y:0.50,challenge:'c1'},
+      {id:'groove',name:'Groove',color:'#8ff0d0',shape:'hex',x:0.65,y:0.50,challenge:'c2'}
+    ],
+    challenges:[
+      {id:'c1',text:'Éveille 3 harmonies',type:'awaken',target:3,rewardNode:'vibra'},
+      {id:'c2',text:'Touche 5 fois une lumière éveillée',type:'tap',target:5,rewardNode:'groove'},
+      {id:'c3',text:'Éveille toutes les harmonies de base',type:'complete',target:BASE_NODES.length,rewardLevel:true}
+    ]
+  };
+}
+const CH_C=[{root:36,notes:[48,52,55]},{root:33,notes:[45,48,52]},{root:29,notes:[41,45,48]},{root:31,notes:[43,47,50]}];
+const CH_AM=[{root:33,notes:[45,48,52]},{root:29,notes:[41,45,48]},{root:36,notes:[48,52,55]},{root:31,notes:[43,47,50]}];
+const CH_F=[{root:29,notes:[41,45,48]},{root:31,notes:[43,47,50]},{root:36,notes:[48,52,55]},{root:33,notes:[45,48,52]}];
+const LEVELS=[
+  makeLevel('clairiere','Clairière',80,CH_C,{bg1:'#171038',bg2:'#070312',neb1:'rgba(94,52,160,0.14)',neb2:'rgba(30,90,160,0.12)'},POS_A),
+  makeLevel('cite','Cité des bulles',92,CH_AM,{bg1:'#0c2a33',bg2:'#06121a',neb1:'rgba(30,160,150,0.14)',neb2:'rgba(180,60,140,0.12)'},POS_B),
+  makeLevel('sommet','Sommet céleste',100,CH_F,{bg1:'#2a1a08',bg2:'#0d0602',neb1:'rgba(190,140,40,0.14)',neb2:'rgba(120,60,180,0.12)'},POS_C)
+];
+
+const Audio={ctx:null,master:null,delay:null,noise:null,bpm:80,chords:CH_C,layers:{basse:false,nappe:false,cloches:false,arpege:false,rythmes:false,choeurs:false,vibra:false,groove:false},step:0,nextTime:0,timer:null,arp:0,started:false};
 
 function initAudio(){
   const AC=window.AudioContext||window.webkitAudioContext;
@@ -66,7 +116,7 @@ function initAudio(){
   master.connect(comp); comp.connect(ctx.destination);
   Audio.master=master;
   const delay=ctx.createDelay(1);
-  delay.delayTime.value=60/BPM*0.75;
+  delay.delayTime.value=60/Audio.bpm*0.75;
   const fb=ctx.createGain(); fb.gain.value=0.32;
   const wet=ctx.createGain(); wet.gain.value=0.25;
   delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(master);
@@ -137,6 +187,10 @@ function pluck(time,midi,peak){
   tone(time,midi,{type:'triangle',peak:peak,attack:0.005,decay:0.45,dest:Audio.delay});
   tone(time,midi,{type:'sine',peak:peak*0.6,attack:0.005,decay:0.3});
 }
+function vibraNote(time,midi){
+  tone(time,midi,{type:'sine',peak:0.14,attack:0.01,decay:1.4,dest:Audio.delay});
+  tone(time,midi,{type:'triangle',peak:0.06,attack:0.01,decay:0.9});
+}
 function kick(time){
   const ctx=Audio.ctx;
   const o=ctx.createOscillator(); o.type='sine';
@@ -171,7 +225,7 @@ function scheduler(){
   if(Audio.nextTime<ctx.currentTime-0.5) Audio.nextTime=ctx.currentTime+0.05;
   while(Audio.nextTime<ctx.currentTime+0.12){
     scheduleStep(Audio.step,Audio.nextTime);
-    Audio.nextTime+=60/BPM/4;
+    Audio.nextTime+=60/Audio.bpm/4;
     Audio.step=(Audio.step+1)%STEPS;
   }
 }
@@ -179,8 +233,8 @@ function scheduleStep(step,time){
   const L=Audio.layers;
   const bar=Math.floor(step/16)%4;
   const s=step%16;
-  const chord=CHORDS[bar];
-  const barDur=60/BPM*4;
+  const chord=Audio.chords[bar];
+  const barDur=60/Audio.bpm*4;
   if(L.basse&&(s===0||s===8)) bassNote(time,s===0?chord.root:chord.root+7,s===0?0.7:0.4);
   if(L.nappe&&s===0) padChord(time,chord.notes,barDur);
   if(L.cloches&&(s===4||s===12||s===14)&&Math.random()<0.6) bell(time,pick(PENTA_HIGH));
@@ -194,6 +248,12 @@ function scheduleStep(step,time){
     Audio.arp++;
   }
   if(L.choeurs&&s===0) voiceNote(time,chord.notes[1]+12,barDur);
+  if(L.vibra&&(s===0||s===6||s===10)&&Math.random()<0.8) vibraNote(time,pick(PENTA_MID));
+  if(L.groove){
+    if(s===0||s===10) kick(time);
+    if(s%4===2) hat(time,0.04);
+    if(s===14) snare(time);
+  }
 }
 
 function playAwakening(){
@@ -207,16 +267,188 @@ function playFinale(){
 }
 function playNodeSound(id){
   const t=Audio.ctx.currentTime+0.03;
-  const chord=CHORDS[Math.floor(Audio.step/16)%4];
+  const chord=Audio.chords[Math.floor(Audio.step/16)%4];
   if(id==='basse') bassNote(t,chord.root,0.8);
-  else if(id==='nappe') padChord(t,chord.notes,60/BPM*4);
+  else if(id==='nappe') padChord(t,chord.notes,60/Audio.bpm*4);
   else if(id==='cloches'){[0,1,2].forEach(i=>bell(t+i*0.12,pick(PENTA_HIGH)));}
   else if(id==='arpege'){[0,1,2,3,4].forEach(i=>pluck(t+i*0.11,chord.notes[i%3]+12,0.12));}
   else if(id==='rythmes'){kick(t);snare(t+0.375);hat(t+0.75,0.08);}
   else if(id==='choeurs') voiceNote(t,chord.notes[1]+12,2);
+  else if(id==='vibra'){[0,1,2].forEach(i=>vibraNote(t+i*0.18,pick(PENTA_MID)));}
+  else if(id==='groove'){kick(t);hat(t+0.375,0.08);snare(t+0.75);}
 }
 
-const canvas=document.getElementById('game');
+const SAVE_KEY='cling-save-v1';
+let save={unlockedLevel:0,completed:[],challenges:{}};
+function loadSave(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(raw){
+      const p=JSON.parse(raw);
+      save.unlockedLevel=p.unlockedLevel||0;
+      save.completed=p.completed||[];
+      save.challenges=p.challenges||{};
+    }
+  }catch(e){}
+  if(save.unlockedLevel>=LEVELS.length) save.unlockedLevel=LEVELS.length-1;
+}
+function saveGame(){
+  try{ localStorage.setItem(SAVE_KEY,JSON.stringify(save)); }catch(e){}
+}
+
+const game={levelIndex:0,nodes:[],baseTotal:BASE_NODES.length,baseActive:0,progress:{},levelComplete:false};
+function currentLevel(){return LEVELS[game.levelIndex];}
+function challengeKey(levelId,chId){return levelId+':'+chId;}
+function isChallengeDone(levelId,chId){return !!save.challenges[challengeKey(levelId,chId)];}
+
+let toastTimer=null;
+function toast(msg){
+  const t=$('toast');
+  t.textContent=msg;
+  t.style.opacity=1;
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{t.style.opacity=0;},3500);
+}
+function updateHud(){
+  const L=currentLevel();
+  $('hud').style.opacity=1;
+  $('hud').textContent=`${L.name} · ${game.baseActive} / ${game.baseTotal} harmonies`;
+}
+function updateChallengesBtn(){
+  const L=currentLevel();
+  const done=L.challenges.filter(c=>isChallengeDone(L.id,c.id)).length;
+  $('challengesBtn').textContent=`Défis ${done}/${L.challenges.length}`;
+}
+function openModal(title,bodyHtml){
+  $('modalTitle').textContent=title;
+  $('modalBody').innerHTML=bodyHtml;
+  $('modal').style.display='flex';
+}
+function closeModal(){ $('modal').style.display='none'; }
+function rewardText(ch){
+  if(ch.rewardNode){
+    const b=currentLevel().bonus.find(b=>b.id===ch.rewardNode);
+    return b?`Harmonie ${b.name}`:'';
+  }
+  if(ch.rewardLevel) return 'Monde suivant';
+  return '';
+}
+function openChallenges(){
+  const L=currentLevel();
+  const html=L.challenges.map(ch=>{
+    const done=isChallengeDone(L.id,ch.id);
+    const p=ch.type==='complete'?(game.levelComplete?ch.target:0):(game.progress[ch.id]||0);
+    const prog=done?'':` (${Math.min(p,ch.target)}/${ch.target})`;
+    return `<div class="challenge ${done?'done':''}">${done?'✓':'○'} ${ch.text}${prog}<br><small>Récompense : ${rewardText(ch)}</small></div>`;
+  }).join('');
+  openModal(`Défis · ${L.name}`,html);
+}
+function openLevels(){
+  const html=LEVELS.map((lv,i)=>{
+    const locked=i>save.unlockedLevel;
+    const done=save.completed.includes(lv.id);
+    const mark=locked?'🔒':done?'✓':'▶';
+    return `<button class="levelbtn" data-act="level" data-index="${i}" ${locked?'disabled':''}>${i+1}. ${lv.name} ${mark}</button>`;
+  }).join('');
+  openModal('Mondes',html);
+}
+
+function loadLevel(index){
+  if(index<0||index>=LEVELS.length||index>save.unlockedLevel) return;
+  game.levelIndex=index;
+  const L=currentLevel();
+  Audio.bpm=L.bpm;
+  Audio.chords=L.chords;
+  for(const k in Audio.layers) Audio.layers[k]=false;
+  Audio.step=0;
+  Audio.arp=0;
+  if(Audio.ctx){
+    Audio.nextTime=Audio.ctx.currentTime+0.1;
+    Audio.delay.delayTime.value=60/Audio.bpm*0.75;
+  }
+  game.nodes=L.nodes.map(n=>Object.assign({},n,{active:false,pulse:0,phase:rand(0,TAU)}));
+  for(const b of L.bonus){
+    if(isChallengeDone(L.id,b.challenge)) game.nodes.push(Object.assign({},b,{active:false,pulse:0,phase:rand(0,TAU),bonus:true}));
+  }
+  game.baseTotal=L.nodes.length;
+  game.baseActive=0;
+  game.progress={};
+  game.levelComplete=false;
+  particles=[];
+  rings=[];
+  player.x=W/2; player.y=H/2; player.tx=player.x; player.ty=player.y; player.init=true;
+  $('finale').style.opacity=0;
+  closeModal();
+  updateHud();
+  updateChallengesBtn();
+  toast(`Niveau ${index+1} · ${L.name}`);
+}
+
+function nodePos(n){return{x:view.ox+n.x*view.s,y:view.oy+n.y*view.s};}
+
+function addBonusNode(nodeId){
+  const L=currentLevel();
+  if(game.nodes.some(n=>n.id===nodeId)) return;
+  const def=L.bonus.find(b=>b.id===nodeId);
+  if(!def) return;
+  const n=Object.assign({},def,{active:false,pulse:0,phase:rand(0,TAU),bonus:true});
+  game.nodes.push(n);
+  const p=nodePos(n);
+  burst(p.x,p.y,n.color,24);
+  toast(`Nouvelle harmonie : ${n.name} !`);
+}
+function checkChallenges(){
+  const L=currentLevel();
+  for(const ch of L.challenges){
+    if(isChallengeDone(L.id,ch.id)) continue;
+    const p=ch.type==='complete'?(game.levelComplete?ch.target:0):(game.progress[ch.id]||0);
+    if(p>=ch.target){
+      save.challenges[challengeKey(L.id,ch.id)]=true;
+      if(ch.rewardNode) addBonusNode(ch.rewardNode);
+      if(ch.rewardLevel){
+        save.unlockedLevel=Math.max(save.unlockedLevel,game.levelIndex+1);
+        if(save.unlockedLevel>=LEVELS.length) save.unlockedLevel=LEVELS.length-1;
+        toast('Nouveau monde débloqué !');
+      }
+      saveGame();
+      updateChallengesBtn();
+    }
+  }
+}
+function awakenNode(n){
+  n.active=true;
+  n.pulse=1;
+  Audio.layers[n.id]=true;
+  playAwakening();
+  const p=nodePos(n);
+  burst(p.x,p.y,n.color,36);
+  rings.push({x:p.x,y:p.y,r:10,life:1,c:n.color});
+  if(!n.bonus) game.baseActive++;
+  for(const ch of currentLevel().challenges){
+    if(ch.type==='awaken') game.progress[ch.id]=(game.progress[ch.id]||0)+1;
+  }
+  updateHud();
+  $('hint').style.opacity=0;
+  checkChallenges();
+  if(!n.bonus&&game.baseActive>=game.baseTotal&&!game.levelComplete) completeLevel();
+}
+function completeLevel(){
+  game.levelComplete=true;
+  const L=currentLevel();
+  playFinale();
+  $('finale').querySelector('span').textContent=`✦ ${L.name} terminée ✦`;
+  $('finale').style.opacity=1;
+  checkChallenges();
+  if(!save.completed.includes(L.id)){
+    save.completed.push(L.id);
+    save.unlockedLevel=Math.max(save.unlockedLevel,game.levelIndex+1);
+    if(save.unlockedLevel>=LEVELS.length) save.unlockedLevel=LEVELS.length-1;
+    saveGame();
+  }
+  updateHud();
+}
+
+const canvas=$('game');
 const g=canvas.getContext('2d');
 let W=0,H=0;
 const view={ox:0,oy:0,s:0};
@@ -231,16 +463,6 @@ function resize(){
 }
 window.addEventListener('resize',resize);
 
-const nodes=[
-  {id:'basse',name:'Basse',color:'#ffa26c',shape:'circle',x:0.20,y:0.27},
-  {id:'nappe',name:'Nappe',color:'#c792ea',shape:'triangle',x:0.50,y:0.14},
-  {id:'cloches',name:'Cloches',color:'#ffd479',shape:'diamond',x:0.80,y:0.30},
-  {id:'arpege',name:'Arpège',color:'#7bdff2',shape:'square',x:0.78,y:0.72},
-  {id:'rythmes',name:'Rythmes',color:'#ff8fab',shape:'hex',x:0.50,y:0.87},
-  {id:'choeurs',name:'Chœurs',color:'#a0f0c0',shape:'ring',x:0.20,y:0.68}
-].map(n=>Object.assign(n,{active:false,pulse:0,phase:rand(0,TAU)}));
-function nodePos(n){return{x:view.ox+n.x*view.s,y:view.oy+n.y*view.s};}
-
 let stars=[],dust=[],particles=[],rings=[];
 function initDecor(){
   stars=[];
@@ -250,7 +472,7 @@ function initDecor(){
 }
 
 const player={x:0,y:0,tx:0,ty:0,init:false};
-let activeCount=0,finale=false;
+let muted=false;
 
 function setTarget(x,y){
   player.tx=x; player.ty=y;
@@ -259,9 +481,20 @@ function setTarget(x,y){
 canvas.addEventListener('pointerdown',e=>{
   setTarget(e.clientX,e.clientY);
   if(!Audio.started) return;
-  for(const n of nodes){
+  let tapped=false;
+  for(const n of game.nodes){
     const p=nodePos(n);
-    if(n.active&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<44){playNodeSound(n.id);n.pulse=1;}
+    if(n.active&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<44){
+      playNodeSound(n.id);
+      n.pulse=1;
+      tapped=true;
+    }
+  }
+  if(tapped){
+    for(const ch of currentLevel().challenges){
+      if(ch.type==='tap') game.progress[ch.id]=(game.progress[ch.id]||0)+1;
+    }
+    checkChallenges();
   }
 });
 canvas.addEventListener('pointermove',e=>{
@@ -275,21 +508,10 @@ function burst(x,y,color,n){
     particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,decay:rand(0.4,0.9),r:rand(1,3),c:color});
   }
 }
-function updateHud(){
-  const hud=document.getElementById('hud');
-  hud.style.opacity=1;
-  hud.textContent=`${activeCount} / ${nodes.length} harmonies éveillées`;
-}
 function showHint(){
-  const h=document.getElementById('hint');
+  const h=$('hint');
   h.style.opacity=1;
   setTimeout(()=>{h.style.opacity=0;},10000);
-}
-function triggerFinale(){
-  finale=true;
-  playFinale();
-  document.getElementById('finale').style.opacity=1;
-  for(const n of nodes){const p=nodePos(n);burst(p.x,p.y,n.color,20);}
 }
 
 function update(dt){
@@ -299,19 +521,9 @@ function update(dt){
     player.y=lerp(player.y,player.ty,k);
     if(Math.random()<0.5) particles.push({x:player.x+rand(-3,3),y:player.y+rand(-3,3),vx:rand(-8,8),vy:rand(-8,8),life:0.6,decay:1.2,r:rand(1,2),c:'#8f7bff'});
   }
-  for(const n of nodes){
+  for(const n of game.nodes){
     const p=nodePos(n);
-    if(!n.active&&player.init&&Math.hypot(player.x-p.x,player.y-p.y)<52){
-      n.active=true; n.pulse=1;
-      Audio.layers[n.id]=true;
-      playAwakening();
-      burst(p.x,p.y,n.color,36);
-      rings.push({x:p.x,y:p.y,r:10,life:1,c:n.color});
-      activeCount++;
-      updateHud();
-      document.getElementById('hint').style.opacity=0;
-      if(activeCount===nodes.length) triggerFinale();
-    }
+    if(!n.active&&player.init&&Math.hypot(player.x-p.x,player.y-p.y)<52) awakenNode(n);
     n.pulse=Math.max(0,n.pulse-dt*1.2);
   }
   for(const d of dust){
@@ -360,7 +572,7 @@ function shapePath(shape,x,y,r){
 }
 function drawNode(n,time){
   const p=nodePos(n);
-  const beat=(Audio.started?Audio.ctx.currentTime:time*0.001)*BPM/60;
+  const beat=(Audio.started?Audio.ctx.currentTime:time*0.001)*Audio.bpm/60;
   const bp=beat-Math.floor(beat);
   const beatPulse=n.active?Math.max(0,1-bp*3)*0.25:0;
   const r=22*(1+0.08*Math.sin(time*0.002+n.phase)+n.pulse*0.35+beatPulse);
@@ -395,13 +607,14 @@ function drawNode(n,time){
   }
 }
 function draw(time){
+  const palette=currentLevel().palette;
   const gr=g.createRadialGradient(W*0.5,H*0.35,0,W*0.5,H*0.5,Math.max(W,H)*0.8);
-  gr.addColorStop(0,'#171038');
-  gr.addColorStop(1,'#070312');
+  gr.addColorStop(0,palette.bg1);
+  gr.addColorStop(1,palette.bg2);
   g.fillStyle=gr;
   g.fillRect(0,0,W,H);
-  nebula(W*0.25+Math.sin(time*0.00005)*40,H*0.3,Math.min(W,H)*0.5,'rgba(94,52,160,0.14)');
-  nebula(W*0.8+Math.cos(time*0.00004)*50,H*0.75,Math.min(W,H)*0.55,'rgba(30,90,160,0.12)');
+  nebula(W*0.25+Math.sin(time*0.00005)*40,H*0.3,Math.min(W,H)*0.5,palette.neb1);
+  nebula(W*0.8+Math.cos(time*0.00004)*50,H*0.75,Math.min(W,H)*0.55,palette.neb2);
   for(const s of stars){
     g.globalAlpha=0.25+0.55*Math.abs(Math.sin(time*0.001*s.sp+s.p));
     g.fillStyle='#fff';
@@ -413,7 +626,7 @@ function draw(time){
     g.beginPath(); g.arc(d.x*W,d.y*H,d.r,0,TAU); g.fill();
   }
   g.globalAlpha=1;
-  for(const n of nodes) drawNode(n,time);
+  for(const n of game.nodes) drawNode(n,time);
   for(const r of rings){
     g.globalAlpha=Math.max(0,r.life)*0.6;
     g.strokeStyle=r.c; g.lineWidth=2;
@@ -443,22 +656,29 @@ function frame(t){
   requestAnimationFrame(frame);
 }
 
-let muted=false;
 function toggleMute(){
   if(!Audio.started) return;
   muted=!muted;
   Audio.master.gain.value=muted?0:0.7;
-  document.getElementById('mute').textContent=muted?'🔇':'🔊';
+  $('mute').textContent=muted?'🔇':'🔊';
 }
-document.getElementById('mute').addEventListener('click',toggleMute);
-document.getElementById('start').addEventListener('click',()=>{
+
+$('mute').addEventListener('click',toggleMute);
+$('challengesBtn').addEventListener('click',openChallenges);
+$('levelsBtn').addEventListener('click',openLevels);
+$('modalClose').addEventListener('click',closeModal);
+$('modal').addEventListener('click',e=>{
+  if(e.target===$('modal')){ closeModal(); return; }
+  const dataset=e.target.dataset;
+  if(dataset&&dataset.act==='level') loadLevel(Number(dataset.index));
+});
+$('start').addEventListener('click',()=>{
   initAudio();
   if(Audio.ctx.state==='suspended') Audio.ctx.resume();
-  const v=document.getElementById('veil');
+  const v=$('veil');
   v.style.opacity=0;
   setTimeout(()=>{v.style.display='none';},1300);
-  player.x=W/2; player.y=H/2; player.tx=player.x; player.ty=player.y; player.init=true;
-  updateHud();
+  loadLevel(save.unlockedLevel);
   showHint();
 });
 document.addEventListener('visibilitychange',()=>{
@@ -467,8 +687,10 @@ document.addEventListener('visibilitychange',()=>{
   else Audio.ctx.resume();
 });
 
+loadSave();
 resize();
 initDecor();
+updateChallengesBtn();
 requestAnimationFrame(frame);
 </script>
 </body>
