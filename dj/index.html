@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090a12">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="PULSE//DJ, un mini jeu de DJ tactile avec pads, loops, mixeur et import de sons.">
+  <title>PULSE//DJ</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <div>
+          <h1>PULSE<span>//DJ</span></h1>
+          <p>Ta scène. Ton son.</p>
+        </div>
+      </div>
+      <button id="muteButton" class="icon-button" type="button" aria-label="Couper le son">♪</button>
+    </header>
+
+    <section id="gigBanner" class="gig-banner" hidden>
+      <div class="gig-banner-top">
+        <div class="live-label"><span class="live-dot"></span><span>SET EN COURS</span></div>
+        <strong id="gigClock">0:45</strong>
+        <button id="endGigButton" class="small-button" type="button">Terminer</button>
+      </div>
+      <strong id="gigBannerName"></strong>
+      <div id="gigObjective" class="gig-objective"></div>
+    </section>
+
+    <main id="djView" class="view">
+      <section class="career-card">
+        <div class="career-copy">
+          <p class="eyebrow">CARRIÈRE DJ</p>
+          <h2 id="careerTitle">Open mic du café</h2>
+          <p id="careerSubtitle">Une petite scène pour trouver ton groove.</p>
+        </div>
+        <div class="hype-counter"><strong id="hypeValue">0</strong><span>hype</span></div>
+        <div class="career-progress"><span id="careerProgress"></span></div>
+        <button id="careerGigsButton" class="text-button" type="button">Voir les gigs <span aria-hidden="true">→</span></button>
+      </section>
+
+      <section class="panel transport-panel" aria-labelledby="transportTitle">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">TRANSPORT</p>
+            <h2 id="transportTitle">Le tempo est à toi</h2>
+          </div>
+          <span id="audioStatus" class="status-pill">Audio en pause</span>
+        </div>
+        <div class="transport-controls">
+          <button id="audioButton" class="primary-button" type="button">▶ Démarrer le son</button>
+          <div class="tempo-control">
+            <label for="bpmSlider">BPM <output id="bpmValue" for="bpmSlider">100</output></label>
+            <input id="bpmSlider" type="range" min="70" max="160" value="100" step="1">
+          </div>
+        </div>
+        <p class="hint">Les loops font 2 mesures · 32 pas · quantifiés au 16e</p>
+      </section>
+
+      <section id="padsPanel" class="panel" aria-labelledby="padsTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">PADS</p>
+            <h2 id="padsTitle">Ta table de sons</h2>
+          </div>
+          <button id="importButton" class="secondary-button" type="button">+ Importer</button>
+        </div>
+        <p class="hint">Touche un pad pour le jouer. Les pads vides t’invitent à importer un son.</p>
+        <div id="padGrid" class="pad-grid"></div>
+        <input id="fileInput" type="file" accept="audio/*" multiple hidden>
+      </section>
+
+      <section class="panel" aria-labelledby="loopsTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">LOOP STATION</p>
+            <h2 id="loopsTitle">Construis ta boucle</h2>
+          </div>
+          <span class="badge">A / B</span>
+        </div>
+        <p class="hint">Lance REC, joue tes pads pendant 2 mesures, puis superpose les loops.</p>
+        <div id="loopList" class="loop-list"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="mixerTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">MIXER</p>
+            <h2 id="mixerTitle">Trouve ton équilibre</h2>
+          </div>
+        </div>
+        <div id="mixerList" class="mixer-list"></div>
+        <label class="master-control" for="masterVolume">
+          <span>Master</span>
+          <input id="masterVolume" type="range" min="0" max="100" value="80" step="1">
+          <output id="masterValue" for="masterVolume">80</output>
+        </label>
+      </section>
+    </main>
+
+    <main id="gigsView" class="view" hidden>
+      <section class="page-heading">
+        <p class="eyebrow">TA CARRIÈRE</p>
+        <h2>Du café au festival</h2>
+        <p>Chaque set validé débloque une scène plus grande. Aucun genre imposé : c’est ta musique.</p>
+      </section>
+      <div id="gigList" class="gig-list"></div>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navigation principale">
+      <button class="nav-button active" type="button" data-view="dj"><span aria-hidden="true">◉</span>DJ</button>
+      <button class="nav-button" type="button" data-view="gigs"><span aria-hidden="true">▤</span>Gigs</button>
+    </nav>
+  </div>
+
+  <div id="resultModal" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+      <p id="resultEyebrow" class="eyebrow">RÉSULTAT DU SET</p>
+      <h2 id="resultTitle">Set validé</h2>
+      <p id="resultMessage"></p>
+      <div id="resultRequirements" class="result-requirements"></div>
+      <div class="modal-actions">
+        <button id="retryGigButton" class="secondary-button" type="button">Rejouer</button>
+        <button id="closeResultButton" class="primary-button" type="button">Continuer</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript>Active JavaScript pour jouer à PULSE//DJ.</noscript>
+  <script src="./logic.js"></script>
+  <script src="./audio.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
